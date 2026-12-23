@@ -1,0 +1,41 @@
+erDiagram
+ store_types ||--o{ stores : "tip"
+ assortment_types ||--o{ stores : "çeşit"
+ promo_intervals o|--o{ stores : "isteğe bağlı"
+ stores ||--o{ daily_sales : "geçmiş"
+ calendar ||--o{ daily_sales : "gün"
+ holiday_types ||--o{ daily_sales : "tatil"
+ stores ||--o{ planned_store_days : "plan"
+ calendar ||--o{ planned_store_days : "gün"
+ holiday_types ||--o{ planned_store_days : "tatil"
+ daily_sales ||--o{ backtest_predictions : "mağaza ve tarih"
+ planned_store_days ||--o{ forecasts : "mağaza ve tarih"
+ model_runs ||--o{ backtest_predictions : "test"
+ model_runs ||--o{ forecasts : "gelecek"
+ model_runs ||--o{ feature_importances : "açıklama"
+ model_runs ||--o{ scenario_forecasts : "senaryo"
+ stores ||--o{ scenario_forecasts : "mağaza"
+ daily_sales {
+   smallint store_id PK,FK
+   date sales_date PK,FK
+   int sales
+ }
+ stores {
+   smallint store_id PK
+ }
+ model_runs {
+   int run_id PK
+   char batch_id
+ }
+ sales_docs {
+   bigint doc_id PK
+   json doc
+ }
+ cv_results {
+   int id PK
+   char batch_id
+ }
+ benchmark_results {
+   int id PK
+   json extra
+ }

@@ -1,0 +1,10 @@
+flowchart TD
+ A[CSV · ilk yükleme] --> B[MySQL · tablolar ve JSON]
+ B --> C[Geçmiş özellikleri · üç doğrulama dönemi]
+ C --> D[Ortalama RMSPE ile seçim]
+ D --> E[Ayrılmış test ve kayıt]
+ E --> F[Tüm geçmişle yeniden eğitim]
+ F --> G[Plan ve senaryolar]
+ G --> H[MySQL sonuçları]
+ H --> I[FastAPI ve Streamlit]
+ I -->|Yeni senaryo| G

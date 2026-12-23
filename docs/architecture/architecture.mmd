@@ -1,0 +1,10 @@
+flowchart LR
+  visitor([Kullanıcı]) <-->|HTTP ve WebSocket| ui
+  subgraph host[Tek makine · Docker Compose]
+    ui[Streamlit + Plotly 8501] <-->|HTTP / JSON| api[FastAPI 8000]
+    api <-->|SQL / TCP 3306| db[(MySQL 8.0)]
+    ml[Python · scikit-learn] <-->|SQL / TCP 3306| db
+    ml -->|Atomik yazma| model[(Paylaşılan models)]
+    model -->|Salt okunur| api
+  end
+  csv[Kaggle CSV] -->|İlk yükleme| ml

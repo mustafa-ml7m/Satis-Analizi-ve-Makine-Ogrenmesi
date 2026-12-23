@@ -1,0 +1,15 @@
+**
+!requirements*.txt
+!pyproject.toml
+!src/
+!src/**
+!api/
+!api/**
+!tests/
+!tests/**
+!ui/
+!ui/**
+!docs/
+!docs/architecture/
+!docs/architecture/*.png
+**/__pycache__

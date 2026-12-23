@@ -1,0 +1,89 @@
+services:
+  db:
+    image: mysql:8.0
+    command: ["--innodb-buffer-pool-size=1G", "--character-set-server=utf8mb4", "--collation-server=utf8mb4_0900_ai_ci"]
+    environment:
+      MYSQL_DATABASE: ${MYSQL_DATABASE:?}
+      MYSQL_USER: ${MYSQL_USER:?}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?}
+    ports: ["127.0.0.1:${MYSQL_PORT:-3306}:3306"]
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./db/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 --silent && MYSQL_PWD=$$MYSQL_PASSWORD mysql -h 127.0.0.1 -u$$MYSQL_USER $$MYSQL_DATABASE -e 'SELECT 1 FROM v_active_forecasts LIMIT 0'"]
+      interval: 5s
+      timeout: 5s
+      retries: 60
+      start_period: 30s
+
+  api:
+    build: &app
+      context: .
+      dockerfile: docker/app.Dockerfile
+    environment: &connection
+      MYSQL_HOST: db
+      MYSQL_PORT: 3306
+      MYSQL_DATABASE: ${MYSQL_DATABASE:?}
+      MYSQL_USER: ${MYSQL_USER:?}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?}
+    depends_on:
+      db:
+        condition: service_healthy
+    volumes: ["./models:/app/models:ro"]
+    ports: ["127.0.0.1:8000:8000"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/openapi.json')"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+
+  ui:
+    build:
+      context: .
+      dockerfile: docker/ui.Dockerfile
+    depends_on:
+      api:
+        condition: service_healthy
+    environment:
+      API_BASE_URL: http://api:8000
+    ports: ["127.0.0.1:8501:8501"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8501/_stcore/health')"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  pipeline:
+    profiles: ["pipeline"]
+    build: *app
+    environment: *connection
+    depends_on:
+      db:
+        condition: service_healthy
+    volumes:
+      - ./data/raw:/app/data/raw:ro
+      - ./models:/app/models
+      - ./tmp/results:/app/results
+    command: ["python","-m","sales.cli","all"]
+
+  delivery:
+    profiles: ["delivery"]
+    build:
+      context: .
+      dockerfile: docker/delivery.Dockerfile
+    depends_on:
+      ui:
+        condition: service_healthy
+    shm_size: 512mb
+    volumes:
+      - ./scripts:/app/scripts:ro
+      - ./src:/app/src:ro
+      - ./tmp/results:/app/results:ro
+      - ./docs:/app/docs
+      - ./README.md:/app/README.md:ro
+      - ./.gitignore:/app/.gitignore:ro
+
+volumes:
+  mysql_data: {}
